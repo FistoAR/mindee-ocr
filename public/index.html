@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Card Scanner</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="main-wrapper">
+        <div class="card-scanner">
+            <header>
+                <h1>Business Card Scanner</h1>
+                <p>Upload a card to extract details</p>
+            </header>
+            
+            <div class="upload-area">
+                <input type="file" id="fileInput" accept="image/*">
+                <button onclick="processCard()" id="scanBtn">Scan Card</button>
+            </div>
+
+            <p id="statusMsg"></p>
+
+            <!-- Form Display -->
+            <form id="resultForm" class="hidden-form">
+                <div class="input-group">
+                    <label>Name</label>
+                    <input type="text" id="name">
+                </div>
+                
+                <div class="input-group">
+                    <label>Job Title</label>
+                    <input type="text" id="job_title">
+                </div>
+
+                <div class="input-group">
+                    <label>Company</label>
+                    <input type="text" id="company">
+                </div>
+
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email_address">
+                </div>
+
+                <div class="input-group">
+                    <label>Phone Number</label>
+                    <input type="text" id="phone_number">
+                </div>
+
+                <div class="input-group">
+                    <label>Website</label>
+                    <input type="text" id="website">
+                </div>
+
+                <div class="input-group">
+                    <label>Address</label>
+                    <textarea id="address" rows="3"></textarea>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        async function processCard() {
+            const fileInput = document.getElementById('fileInput');
+            const statusMsg = document.getElementById('statusMsg');
+            const btn = document.getElementById('scanBtn');
+            const form = document.getElementById('resultForm');
+
+            if (fileInput.files.length === 0) {
+                alert("Please select an image file.");
+                return;
+            }
+
+            // Reset UI
+            statusMsg.textContent = "Processing... this might take a few seconds.";
+            statusMsg.className = "processing";
+            btn.disabled = true;
+            btn.textContent = "Scanning...";
+            form.classList.add('hidden-form');
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const res = await fetch('/scan', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await res.json();
+
+                if (result.success) {
+                    const d = result.data;
+                    
+                    // Map JSON data to HTML inputs
+                    document.getElementById('name').value = d.name;
+                    document.getElementById('job_title').value = d.job_title;
+                    document.getElementById('company').value = d.company;
+                    document.getElementById('email_address').value = d.email_address;
+                    document.getElementById('phone_number').value = d.phone_number;
+                    document.getElementById('website').value = d.website;
+                    document.getElementById('address').value = d.address;
+
+                    statusMsg.textContent = "Data extracted successfully!";
+                    statusMsg.className = "success";
+                    form.classList.remove('hidden-form');
+                } else {
+                    statusMsg.textContent = "Error: " + result.error;
+                    statusMsg.className = "error";
+                }
+
+            } catch (err) {
+                console.error(err);
+                statusMsg.textContent = "Server error occurred.";
+                statusMsg.className = "error";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Scan Card";
+            }
+        }
+    </script>
+</body>
+</html>
